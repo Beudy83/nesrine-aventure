@@ -395,7 +395,7 @@ export class GameEngine {
     // 15. Smooth Camera Follow + Lookahead
     const targetCamX = (lvl.isBoss && lvl.boss && lvl.boss.alive)
       ? Math.max(300, Math.min(lvl.width - 300, (p.x + lvl.boss.x) * 0.5))
-      : Math.max(220, Math.min(lvl.width - 220, p.x + p.facing * 85));
+      : Math.max(220, Math.min(lvl.width - 220, p.x + p.facing * ((typeof window !== 'undefined' && window.innerWidth < window.innerHeight) ? 24 : 85)));
     const targetCamY = Math.max(190, Math.min(390, p.y - 35));
     this.camX += (targetCamX - this.camX) * 0.10;
     this.camY += (targetCamY - this.camY) * 0.08;

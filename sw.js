@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nesrine-aventure-v3';
+const CACHE_NAME = 'nesrine-aventure-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -76,16 +76,30 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(
-    caches.match(e.request).then((cached) => {
-      const network = fetch(e.request).then((res) => {
+  const url = new URL(e.request.url);
+  const isDoc = e.request.mode === 'navigate' || /\.(?:js|css|webmanifest)$/.test(url.pathname) || url.pathname.endsWith('/');
+  if (isDoc) {
+    e.respondWith(
+      fetch(e.request).then((res) => {
         if (res && res.ok && res.type === 'basic') {
           const clone = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(e.request, clone));
         }
         return res;
-      }).catch(() => cached);
-      return cached || network;
+      }).catch(() => caches.match(e.request).then((cached) => cached || caches.match('./index.html')))
+    );
+    return;
+  }
+  e.respondWith(
+    caches.match(e.request).then((cached) => {
+      if (cached) return cached;
+      return fetch(e.request).then((res) => {
+        if (res && res.ok && res.type === 'basic') {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(e.request, clone));
+        }
+        return res;
+      });
     })
   );
 });

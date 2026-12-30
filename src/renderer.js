@@ -966,21 +966,33 @@ export class GameRenderer {
       ctx.translate(0, targetH * 0.48);
     }
 
-    if (hurt) ctx.filter = 'brightness(1.55) saturate(0.45)';
+    if (hurt) ctx.globalAlpha *= 0.72;
 
     ctx.scale(p.facing * (p.squashX || 1), (p.squashY || 1));
 
+    let drawn = false;
     if (img) {
-      if (anchored) {
-        const drawH = targetH / 0.87;
-        const drawW = drawH * (img.naturalWidth / img.naturalHeight);
-        ctx.drawImage(img, -0.403 * drawW, -0.982 * drawH + 2, drawW, drawH);
-      } else {
-        const aspect = img.naturalWidth / img.naturalHeight;
-        const drawW = targetH * aspect;
-        ctx.drawImage(img, -drawW * 0.5, -targetH + 3, drawW, targetH);
+      try {
+        if (anchored) {
+          const drawH = targetH / 0.87;
+          const drawW = drawH * (img.naturalWidth / img.naturalHeight);
+          if (drawW > 8 && drawH > 8) {
+            ctx.drawImage(img, -0.403 * drawW, -0.982 * drawH + 2, drawW, drawH);
+            drawn = true;
+          }
+        } else {
+          const aspect = img.naturalWidth / img.naturalHeight;
+          const drawW = targetH * aspect;
+          if (drawW > 8) {
+            ctx.drawImage(img, -drawW * 0.5, -targetH + 3, drawW, targetH);
+            drawn = true;
+          }
+        }
+      } catch (e) {
+        drawn = false;
       }
     }
+    if (!drawn) this._drawFallbackHero(ctx, targetH, p);
 
     if (p.attackTimer > 0) {
       this._drawGlow(ctx, 40, -42, 42, 'rgba(86, 248, 255, 0.55)');
@@ -1000,6 +1012,8 @@ export class GameRenderer {
     if (who === 'family') {
       const pImg = getSprite('family_parent');
       const cImg = getSprite('family_child');
+      if (!pImg) this._drawFallbackCompanion(ctx, 'yasmine', 92);
+      if (!cImg) this._drawFallbackCompanion(ctx, 'marouan', 70);
       if (pImg) {
         const h = 92, w = h * (pImg.naturalWidth / pImg.naturalHeight);
         ctx.drawImage(pImg, -w * 0.5 + 10, -h + bob, w, h);
@@ -1025,19 +1039,29 @@ export class GameRenderer {
     const img = walk || getSprite(who);
     if (who === 'yasmine') this._drawGlow(ctx, 0, -48, 52, 'rgba(246, 196, 83, 0.42)');
     ctx.scale(facing, 1);
+    const h = who === 'marouan' ? 98 : 92;
+    let drawn = false;
     if (img) {
-      const h = who === 'marouan' ? 98 : 92;
+      try {
       if (walk) {
         const anchor = who === 'marouan' ? 0.478 : 0.517;
         const drawH = h / 0.96;
         const drawW = drawH * (img.naturalWidth / img.naturalHeight);
         const stepBob = step === 0 ? 0 : -2;
         ctx.drawImage(img, -anchor * drawW, -0.982 * drawH + 2 + stepBob, drawW, drawH);
+        drawn = true;
       } else {
         const w = h * (img.naturalWidth / img.naturalHeight);
-        ctx.drawImage(img, -w * 0.5, -h + bob + 3, w, h);
+        if (w > 8) {
+          ctx.drawImage(img, -w * 0.5, -h + bob + 3, w, h);
+          drawn = true;
+        }
+      }
+      } catch (e) {
+        drawn = false;
       }
     }
+    if (!drawn) this._drawFallbackCompanion(ctx, who, h);
     ctx.restore();
   }
 
@@ -1067,10 +1091,19 @@ export class GameRenderer {
       ctx.scale(1 + step * 0.035, 1 - step * 0.045);
       ctx.rotate(step * 0.04);
     }
+    let drawn = false;
     if (img) {
-      const w = targetH * (img.naturalWidth / img.naturalHeight);
-      ctx.drawImage(img, -w * 0.5, -targetH + 4, w, targetH);
+      try {
+        const w = targetH * (img.naturalWidth / img.naturalHeight);
+        if (w > 8) {
+          ctx.drawImage(img, -w * 0.5, -targetH + 4, w, targetH);
+          drawn = true;
+        }
+      } catch (e) {
+        drawn = false;
+      }
     }
+    if (!drawn) this._drawFallbackEnemy(ctx, en.type, targetH);
     ctx.restore();
   }
 
@@ -1096,18 +1129,31 @@ export class GameRenderer {
     }
 
     ctx.translate(cx, cy + hover);
-    if (b.hurtTimer > 0 && Math.floor(b.hurtTimer * 22) % 2 === 0) {
-      ctx.filter = 'brightness(2.4) saturate(0.2)';
-    }
+    const bossFlash = b.hurtTimer > 0 && Math.floor(b.hurtTimer * 22) % 2 === 0;
     const breathe = 1 + Math.sin(t * 4.5) * 0.03;
     ctx.scale(breathe, 1 / breathe);
 
     const img = getSprite(BOSS_SPRITE[b.id]);
     // Large, imposing boss (>=40% of screen height!)
     const targetH = 225;
+    let drawn = false;
     if (img) {
-      const w = targetH * (img.naturalWidth / img.naturalHeight);
-      ctx.drawImage(img, -w * 0.5, -targetH * 0.52, w, targetH);
+      try {
+        const w = targetH * (img.naturalWidth / img.naturalHeight);
+        if (w > 8) {
+          ctx.drawImage(img, -w * 0.5, -targetH * 0.52, w, targetH);
+          drawn = true;
+        }
+      } catch (e) {
+        drawn = false;
+      }
+    }
+    if (!drawn) this._drawFallbackBoss(ctx, targetH);
+    if (bossFlash) {
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.fillRect(-targetH, -targetH, targetH * 2, targetH * 2);
+      ctx.globalCompositeOperation = 'source-over';
     }
     ctx.restore();
   }
@@ -1136,6 +1182,69 @@ export class GameRenderer {
         this._drawBoss(ctx, { id, x: 430, y: 205, w: 84, h: 84, phase: 1, hurtTimer: 0 }, t);
       }
     }
+  }
+
+
+  _drawFallbackHero(ctx, h, p) {
+    // Always-visible procedural Nesrine if the sprite is missing or fails to decode.
+    const pose = (!p.grounded) ? 1 : 0;
+    ctx.fillStyle = '#1d4f86';
+    ctx.beginPath(); ctx.roundRect(-13, -h * 0.62, 26, h * 0.40, 8); ctx.fill();
+    ctx.fillStyle = '#2f6fb3';
+    ctx.fillRect(-11, -h * 0.28, 9, h * 0.26);
+    ctx.fillRect(2, -h * 0.28, 9, h * 0.26);
+    ctx.fillStyle = '#5a3a28';
+    ctx.fillRect(-12, -h * 0.06, 10, 6);
+    ctx.fillRect(2, -h * 0.06, 10, 6);
+    ctx.fillStyle = '#f0c2a0';
+    ctx.beginPath(); ctx.arc(2, -h * 0.74, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#3a2418';
+    ctx.beginPath(); ctx.arc(0, -h * 0.78, 14, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#38e2d4';
+    ctx.beginPath();
+    ctx.moveTo(-6, -h * 0.62);
+    ctx.quadraticCurveTo(-28, -h * (pose ? 0.42 : 0.55), -34, -h * 0.48);
+    ctx.quadraticCurveTo(-18, -h * 0.50, -4, -h * 0.56);
+    ctx.fill();
+    ctx.fillStyle = '#1a1a1a';
+    ctx.beginPath(); ctx.arc(6, -h * 0.74, 1.8, 0, Math.PI * 2); ctx.fill();
+  }
+
+  _drawFallbackCompanion(ctx, who, h) {
+    const cloak = who === 'marouan' ? '#2f6f78' : '#e0b15a';
+    ctx.fillStyle = cloak;
+    ctx.beginPath(); ctx.roundRect(-16, -h * 0.62, 32, h * 0.58, 10); ctx.fill();
+    ctx.fillStyle = '#f0c2a0';
+    ctx.beginPath(); ctx.arc(0, -h * 0.74, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = who === 'marouan' ? '#2a211c' : '#3a2418';
+    ctx.beginPath(); ctx.arc(0, -h * 0.78, 13, Math.PI, Math.PI * 2); ctx.fill();
+  }
+
+  _drawFallbackEnemy(ctx, type, h) {
+    const colors = {
+      book: '#c9a36a', armor: '#8d93a8', gargoyle: '#6d6488',
+      spiky: '#6fbf4a', sparkbee: '#f0c23a', mossgolem: '#4e8a55',
+      shadowmask: '#3c3458', mistlancer: '#7d6aa8', spintop: '#d07050',
+      motodrone: '#4aa0c8', mechabee: '#d8b040', crabclaw: '#d06048'
+    };
+    ctx.fillStyle = colors[type] || '#c45b7a';
+    ctx.beginPath(); ctx.roundRect(-h * 0.38, -h * 0.92, h * 0.76, h * 0.86, 12); ctx.fill();
+    ctx.fillStyle = '#fff6d8';
+    ctx.beginPath(); ctx.arc(-h * 0.12, -h * 0.58, h * 0.08, 0, Math.PI * 2); ctx.arc(h * 0.14, -h * 0.58, h * 0.08, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1a1020';
+    ctx.beginPath(); ctx.arc(-h * 0.10, -h * 0.58, h * 0.035, 0, Math.PI * 2); ctx.arc(h * 0.16, -h * 0.58, h * 0.035, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-h * 0.38, -h * 0.92, h * 0.76, h * 0.86);
+  }
+
+  _drawFallbackBoss(ctx, h) {
+    ctx.fillStyle = '#6a2a88';
+    ctx.beginPath(); ctx.ellipse(0, -h * 0.42, h * 0.38, h * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f4e6ff';
+    ctx.beginPath(); ctx.arc(-h * 0.12, -h * 0.52, h * 0.06, 0, Math.PI * 2); ctx.arc(h * 0.12, -h * 0.52, h * 0.06, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ff4d6d';
+    ctx.beginPath(); ctx.arc(-h * 0.12, -h * 0.52, h * 0.028, 0, Math.PI * 2); ctx.arc(h * 0.12, -h * 0.52, h * 0.028, 0, Math.PI * 2); ctx.fill();
   }
 
   _drawGlow(ctx, x, y, r, color) {
