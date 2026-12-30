@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#101830">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Nesrine">
+  <title>L'Aventure de Nesrine — Retour à Drap</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="L'Aventure de Nesrine"></canvas>
+
+    <!-- TITLE SCREEN -->
+    <section id="titleScreen" class="overlay screen-active">
+      <div class="title-bg">
+        <img src="./assets/title-art.jpg" alt="Nesrine, Yasmine et Oncle Marouan face aux portails" class="title-art">
+        <div class="title-vignette"></div>
+      </div>
+      <div class="title-content">
+        <div class="title-badge">Édition 2.5D • Drap 06340</div>
+        <h1 class="game-title">L'Aventure de <span>Nesrine</span></h1>
+        <p class="game-subtitle">Traverse 4 univers enchantés avec Yasmine et Oncle Marouan pour retrouver ta famille à Drap</p>
+        <div class="title-actions">
+          <button id="btnContinue" class="btn btn-primary hidden">Continuer l'aventure</button>
+          <button id="btnNewGame" class="btn btn-primary">Nouvelle Aventure</button>
+          <button id="btnWorldMap" class="btn btn-secondary">Carte des Mondes</button>
+          <div class="title-subrow">
+            <button id="btnTitleSettings" class="btn btn-ghost">⚙ Réglages</button>
+            <button id="btnCredits" class="btn btn-ghost">★ Crédits</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORLD MAP / LEVEL SELECT -->
+    <section id="worldMapScreen" class="overlay hidden">
+      <div class="panel panel-wide">
+        <div class="panel-header">
+          <div>
+            <h2>Carte des Univers</h2>
+            <p class="panel-sub">Choisis un monde pour jouer ou rejouer une étape</p>
+          </div>
+          <div class="map-stats">
+            <span id="mapShards">✦ 0 / 4 Éclats</span>
+            <span id="mapStars">★ 0</span>
+            <button id="btnMapBack" class="btn btn-ghost btn-sm">← Retour</button>
+          </div>
+        </div>
+        <div id="worldCards" class="world-grid"></div>
+      </div>
+    </section>
+
+    <!-- GAMEPLAY HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-top-left">
+        <div class="hud-pill hud-hearts" id="hudHearts" aria-label="Points de vie"></div>
+        <div class="hud-pill hud-yasmine" id="hudYasmineWrap" title="Pouvoir de Yasmine (E / ACTION)">
+          <span class="y-icon">✦</span>
+          <div class="y-bar"><div id="hudYasmineFill" class="y-fill"></div></div>
+        </div>
+        <div class="hud-pill hud-collect" id="hudCollect">★ 0/0</div>
+        <div class="hud-pill hud-level" id="hudLevelName">Monde 1-1</div>
+      </div>
+      <div class="hud-top-right">
+        <button id="btnHint" class="hud-btn" title="Indice de Yasmine (H)">💡</button>
+        <button id="btnPause" class="hud-btn" title="Pause (P)">⏸</button>
+      </div>
+      <!-- Boss Health Bar -->
+      <div id="bossHud" class="boss-hud hidden">
+        <div class="boss-hud-label">
+          <span id="bossName">Boss</span>
+          <span id="bossPhase">Phase 1</span>
+        </div>
+        <div class="boss-bar"><div id="bossBarFill" class="boss-bar-fill"></div></div>
+      </div>
+      <!-- Toast / Yasmine Hint Banner -->
+      <div id="hudToast" class="hud-toast hidden">
+        <canvas id="toastPortrait" width="56" height="56"></canvas>
+        <div class="hud-toast-text">
+          <strong id="toastSpeaker">Yasmine</strong>
+          <p id="toastMessage"></p>
+        </div>
+      </div>
+      <!-- Puzzle Progress Pill -->
+      <div id="puzzlePill" class="puzzle-pill hidden"></div>
+    </div>
+
+    <!-- TOUCH CONTROLS -->
+    <div id="touchControls" class="touch-controls hidden" aria-hidden="true">
+      <div class="touch-left">
+        <button id="touchLeft" class="tbtn tbtn-dir" data-action="left" aria-label="Gauche">◀</button>
+        <button id="touchRight" class="tbtn tbtn-dir" data-action="right" aria-label="Droite">▶</button>
+      </div>
+      <div class="touch-right">
+        <button id="touchAction" class="tbtn tbtn-act" data-action="action" aria-label="Action / Soin Yasmine">ACTION</button>
+        <button id="touchAttack" class="tbtn tbtn-atk" data-action="attack" aria-label="Attaque">ATTAQUE</button>
+        <button id="touchJump" class="tbtn tbtn-jump" data-action="jump" aria-label="Saut">SAUT</button>
+      </div>
+    </div>
+
+    <!-- CINEMATIC OVERLAY -->
+    <div id="cinematicOverlay" class="cinematic-overlay hidden">
+      <div class="letterbox letterbox-top">
+        <div id="cinematicTitle" class="cinematic-chapter"></div>
+        <div class="cinematic-top-btns">
+          <button id="btnCinematicVoice" class="cin-chip" title="Voix narrateur">🔇 Voix</button>
+          <button id="btnCinematicSkip" class="cin-chip">Passer ⏭</button>
+        </div>
+      </div>
+      <div id="narratorBanner" class="narrator-banner hidden"></div>
+      <div class="letterbox letterbox-bottom">
+        <div id="dialogueBox" class="dialogue-box hidden">
+          <div class="dialogue-portrait-wrap">
+            <canvas id="dialoguePortrait" width="88" height="88"></canvas>
+          </div>
+          <div class="dialogue-body">
+            <div class="dialogue-speaker-row">
+              <span id="dialogueSpeaker" class="dialogue-speaker">Nesrine</span>
+              <span class="dialogue-hint">Touchez ou Espace ▸ (Maintenir pour passer)</span>
+            </div>
+            <p id="dialogueText" class="dialogue-text"></p>
+          </div>
+        </div>
+        <div id="skipHoldBar" class="skip-hold-bar"><div id="skipHoldFill" class="skip-hold-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- PAUSE MODAL -->
+    <section id="pauseScreen" class="overlay hidden">
+      <div class="panel panel-narrow">
+        <h2>Pause</h2>
+        <p id="pauseSubtitle" class="panel-sub"></p>
+        <div class="modal-stack">
+          <button id="btnResume" class="btn btn-primary">Reprendre</button>
+          <button id="btnRestartLevel" class="btn btn-secondary">Recommencer le niveau</button>
+          <button id="btnPauseSettings" class="btn btn-secondary">⚙ Réglages</button>
+          <button id="btnPauseMap" class="btn btn-ghost">Carte des Mondes</button>
+          <button id="btnPauseTitle" class="btn btn-ghost">Écran titre</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEVEL COMPLETE MODAL -->
+    <section id="levelCompleteScreen" class="overlay hidden">
+      <div class="panel panel-narrow">
+        <div class="complete-badge">✦ Niveau Terminé !</div>
+        <h2 id="completeTitle">Bravo Nesrine !</h2>
+        <p id="completeStats" class="panel-sub"></p>
+        <div class="modal-stack">
+          <button id="btnNextLevel" class="btn btn-primary">Niveau suivant →</button>
+          <button id="btnCompleteMap" class="btn btn-secondary">Carte des Mondes</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS MODAL -->
+    <section id="settingsScreen" class="overlay hidden">
+      <div class="panel panel-narrow">
+        <div class="panel-header">
+          <h2>Réglages</h2>
+          <button id="btnSettingsClose" class="btn btn-ghost btn-sm">✕</button>
+        </div>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Volume musique</span>
+            <input id="optMusic" type="range" min="0" max="100" value="65">
+          </label>
+          <label class="setting-row">
+            <span>Effets sonores</span>
+            <input id="optSfx" type="range" min="0" max="100" value="80">
+          </label>
+          <label class="setting-row setting-toggle">
+            <span>Narration vocale (fr-FR)</span>
+            <input id="optVoice" type="checkbox">
+          </label>
+          <label class="setting-row">
+            <span>Contrôles tactiles</span>
+            <select id="optTouch">
+              <option value="auto">Automatique (mobile/tablette)</option>
+              <option value="always">Toujours affichés</option>
+              <option value="never">Masqués (clavier/manette)</option>
+            </select>
+          </label>
+          <div class="controls-help">
+            <strong>Commandes PC :</strong> Flèches ou ZQSD / WASD pour bouger • Espace / Z / W / ↑ pour sauter (×2 double saut) • J / X / Clic pour attaquer • E / Shift pour interagir &amp; soin Yasmine • H pour indice • Manette compatible.
+          </div>
+          <button id="btnResetSave" class="btn btn-danger btn-sm">Réinitialiser la progression</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CREDITS MODAL -->
+    <section id="creditsScreen" class="overlay hidden">
+      <div class="panel panel-narrow credits-panel">
+        <div class="complete-badge">✦ Merci d'avoir joué !</div>
+        <h2>L'Aventure de Nesrine</h2>
+        <p class="panel-sub">Retour à Drap — 06340, Alpes-Maritimes</p>
+        <div class="credits-body">
+          <p><strong>Héroïne :</strong> Nesrine</p>
+          <p><strong>Alliés de cœur :</strong> Yasmine &amp; Oncle Marouan</p>
+          <p><strong>Les 5 Univers :</strong><br>
+            Académie de Valombre • Archipel des Créa-Lumières<br>
+            Vallée des Ninjas du Vent • Zone Chrono-Éclair<br>
+            Les Collines de Drap (06340)</p>
+          <p><strong>Moteur &amp; Musiques :</strong> 2.5D HTML5 Canvas &amp; Web Audio API — 100% original</p>
+          <p class="credits-love">Créé avec affection pour Nesrine, Yasmine, Marouan et toute la famille à Drap.</p>
+        </div>
+        <button id="btnCreditsClose" class="btn btn-primary">Retour à l'écran titre</button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

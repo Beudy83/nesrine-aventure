@@ -1,0 +1,8 @@
+L'Aventure de Nesrine — Retour à Drap (06340)
+=============================================
+Crédits & Licences :
+- Moteur de jeu 2.5D, physique, énigmes, cinématiques et portraits : 100% original (HTML5 Canvas / ES Modules).
+- Musiques et effets sonores : 100% synthétisés en temps réel via Web Audio API (aucun fichier audio sous licence tiers).
+- Illustration d'écran titre (assets/title-art.jpg) et icône PWA (assets/icon-512.png / icon-192.png) : illustrations originales générées pour le projet.
+- Univers, personnages, noms, boss et dialogues : 100% originaux, sans aucun contenu sous copyright tiers.
+- Animations image par image de Nesrine (course 8 images, repos, saut, chute, attaque) et marche de Yasmine et de l'oncle Marouan : illustrations originales générées pour le projet (grok-imagine-image-2.0), détourées localement.
